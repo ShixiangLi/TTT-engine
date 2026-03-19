@@ -1,0 +1,382 @@
+######################################################################
+#
+#  DP-TTT v4: Multi-View Reconstruction + Augmentation Consistency
+#  for Remaining Useful Life Prediction
+#
+######################################################################
+
+  Timestamp: 2026-03-19 15:08:24
+  Data dir:  ./cmapss
+  Device:    cuda
+  Seed:      42
+  Scenario:  full
+
+  Model: d_model=64, layers=3, heads=4
+  Training: epochs=100, lr=0.001, batch_size=256
+  TTT: lr=0.0001, steps=10, adapt_layers=2
+  DP-TTT: n_views=4, n_aug=4, sigma=0.02, λ_consist=0.1
+
+======================================================================
+  EXPERIMENT 1: Intra-Domain RUL Prediction
+  Training data: first 70% lifecycle
+  Challenge: Extrapolation to late-degradation states
+======================================================================
+
+[Step 1] Preparing data...
+  [FD001 Intra-Domain] Train (first 70%): 11400, Val: 2994, Test engines: 100
+
+[Step 2] Training model...
+
+============================================================
+  Training: intra_domain_FD001
+  Device: cuda
+============================================================
+  Total params: 201,170
+  Epoch   1/100 | Train Loss: 11008.7262 | Val Loss: 9277.2287 | Val RMSE: 96.4753 | LR: 0.001000
+  Epoch   5/100 | Train Loss: 290.5698 | Val Loss: 326.3082 | Val RMSE: 18.0100 | LR: 0.000994
+  Epoch  10/100 | Train Loss: 128.0655 | Val Loss: 493.3295 | Val RMSE: 22.1649 | LR: 0.000976
+  Epoch  15/100 | Train Loss: 81.8555 | Val Loss: 521.9938 | Val RMSE: 22.7873 | LR: 0.000946
+  Epoch  20/100 | Train Loss: 57.9201 | Val Loss: 583.1520 | Val RMSE: 24.0873 | LR: 0.000905
+
+  Early stopping at epoch 24 (best val RMSE: 17.4265)
+
+  Training completed in 0.9 minutes
+  Best validation RMSE: 17.4265
+  [Plot saved] ./results/intra_domain_FD001_training_curves.png
+
+[Step 3] Evaluating...
+
+============================================================
+  Evaluation: intra_domain_FD001
+============================================================
+
+  [1/3] No TTT (standard inference)...
+        RMSE: 21.3092 | Score: 1719.85
+
+  [2/3] Vanilla TTT (masked reconstruction)...
+        RMSE: 21.1109 | Score: 1671.67                                                                                                                       
+
+  [3/3] DP-TTT v4 (multi-view + augmentation consistency)...
+        RMSE: 21.0760 | Score: 1666.94                                                                                                                       
+        Avg Recon: 0.1650 | Consistency: 0.001341
+
+────────────────────────────────────────────────────────────
+  Method                        RMSE         Score
+────────────────────────────────────────────────────────────
+  No TTT                     21.3092       1719.85
+  Vanilla TTT                21.1109       1671.67
+  DP-TTT v4                  21.0760       1666.94
+────────────────────────────────────────────────────────────
+
+  Improvement over No-TTT:
+    Vanilla TTT: +0.93%
+    DP-TTT:      +1.09%
+  DP-TTT vs Vanilla TTT: +0.17%
+  [Plot saved] ./results/intra_domain_FD001/per_engine_analysis.png
+
+  Per-Engine Analysis:
+    Vanilla TTT helps: 66/100 engines (avg improvement: 0.23)
+    DP-TTT helps: 68/100 engines (avg improvement: 0.28)
+    DP-TTT beats Vanilla: 66/100 engines (avg: 0.05)
+  [Plot saved] ./results/intra_domain_FD001/rul_predictions.png
+  [Plot saved] ./results/intra_domain_FD001/error_distribution.png
+  [Plot saved] ./results/intra_domain_FD001/dp_ttt_adaptation.png
+  [Plot saved] ./results/intra_domain_FD001/vanilla_ttt_adaptation.png
+  [Results saved] ./results/intra_domain_FD001/metrics.json
+
+======================================================================
+  EXPERIMENT 1 COMPLETE
+======================================================================
+
+======================================================================
+  EXPERIMENT 2: Inter-Domain RUL Prediction
+  Source: FD001 → Target: FD002 (6 operating conditions)
+  Challenge: Adaptation to unseen operating conditions
+======================================================================
+
+[Step 1] Preparing data...
+  [Inter-Domain FD001->FD002] Train: 16340, Val: 4291, Target test engines: 259
+
+[Step 2] Training model on source domain (FD001)...
+
+============================================================
+  Training: inter_domain_FD001_to_FD002
+  Device: cuda
+============================================================
+  Total params: 201,170
+  Epoch   1/100 | Train Loss: 7346.7690 | Val Loss: 5079.7911 | Val RMSE: 71.3109 | LR: 0.001000
+  Epoch   5/100 | Train Loss: 229.4844 | Val Loss: 230.7742 | Val RMSE: 15.2234 | LR: 0.000994
+  Epoch  10/100 | Train Loss: 191.5992 | Val Loss: 212.7645 | Val RMSE: 14.6056 | LR: 0.000976
+  Epoch  15/100 | Train Loss: 141.9197 | Val Loss: 239.8623 | Val RMSE: 15.5269 | LR: 0.000946
+  Epoch  20/100 | Train Loss: 104.5948 | Val Loss: 273.2010 | Val RMSE: 16.5838 | LR: 0.000905
+  Epoch  25/100 | Train Loss: 80.4141 | Val Loss: 290.0946 | Val RMSE: 17.0368 | LR: 0.000854
+  Epoch  30/100 | Train Loss: 60.9908 | Val Loss: 306.1415 | Val RMSE: 17.5411 | LR: 0.000794
+
+  Early stopping at epoch 31 (best val RMSE: 14.4987)
+
+  Training completed in 1.6 minutes
+  Best validation RMSE: 14.4987
+  [Plot saved] ./results/inter_domain_FD001_to_FD002_training_curves.png
+
+[Step 3] Evaluating on target domain (FD002)...
+
+============================================================
+  Evaluation: inter_domain_FD001_to_FD002
+============================================================
+
+  [1/3] No TTT (standard inference)...
+        RMSE: 35.4655 | Score: 7926.17
+
+  [2/3] Vanilla TTT (masked reconstruction)...
+        RMSE: 34.6903 | Score: 7566.90                                                                                                                       
+
+  [3/3] DP-TTT v4 (multi-view + augmentation consistency)...
+        RMSE: 34.6649 | Score: 7560.16                                                                                                                       
+        Avg Recon: 53743.8326 | Consistency: 0.002001
+
+────────────────────────────────────────────────────────────
+  Method                        RMSE         Score
+────────────────────────────────────────────────────────────
+  No TTT                     35.4655       7926.17
+  Vanilla TTT                34.6903       7566.90
+  DP-TTT v4                  34.6649       7560.16
+────────────────────────────────────────────────────────────
+
+  Improvement over No-TTT:
+    Vanilla TTT: +2.19%
+    DP-TTT:      +2.26%
+  DP-TTT vs Vanilla TTT: +0.07%
+  [Plot saved] ./results/inter_domain_FD001_to_FD002/per_engine_analysis.png
+
+  Per-Engine Analysis:
+    Vanilla TTT helps: 149/259 engines (avg improvement: 0.39)
+    DP-TTT helps: 149/259 engines (avg improvement: 0.40)
+    DP-TTT beats Vanilla: 148/259 engines (avg: 0.01)
+  [Plot saved] ./results/inter_domain_FD001_to_FD002/rul_predictions.png
+  [Plot saved] ./results/inter_domain_FD001_to_FD002/error_distribution.png
+  [Plot saved] ./results/inter_domain_FD001_to_FD002/dp_ttt_adaptation.png
+  [Plot saved] ./results/inter_domain_FD001_to_FD002/vanilla_ttt_adaptation.png
+  [Results saved] ./results/inter_domain_FD001_to_FD002/metrics.json
+
+======================================================================
+  EXPERIMENT 2 COMPLETE
+======================================================================
+
+
+======================================================================
+  HYPERPARAMETER SEARCH
+======================================================================
+  [FD001 Intra-Domain] Train (first 70%): 11400, Val: 2994, Test engines: 100
+
+============================================================
+  Hyperparameter Search: hp_search_intra
+============================================================
+
+  Baseline (No TTT): RMSE = 21.3092
+
+  [Search 1] Steps × LR (layers=2, mask=0.4)
+  Grid: steps=[1, 3, 5, 10, 15, 20], lr=[1e-05, 5e-05, 0.0001, 0.0005]
+
+  Method: vanilla
+    steps= 1: 21.31 (+0.0%) | 21.30 (+0.1%) | 21.29 (+0.1%) | 21.20 (+0.5%)
+    steps= 3: 21.30 (+0.0%) | 21.28 (+0.1%) | 21.25 (+0.3%) | 21.01 (+1.4%)
+    steps= 5: 21.30 (+0.0%) | 21.26 (+0.2%) | 21.20 (+0.5%) | 20.83 (+2.3%)
+    steps=10: 21.29 (+0.1%) | 21.21 (+0.5%) | 21.11 (+0.9%) | 20.51 (+3.7%)
+    steps=15: 21.28 (+0.1%) | 21.16 (+0.7%) | 21.02 (+1.3%) | 20.24 (+5.0%)
+    steps=20: 21.27 (+0.2%) | 21.12 (+0.9%) | 20.95 (+1.7%) | 20.00 (+6.1%)
+
+  Method: dp_ttt
+    steps= 1: 21.31 (+0.0%) | 21.30 (+0.1%) | 21.28 (+0.1%) | 21.19 (+0.6%)
+    steps= 3: 21.30 (+0.0%) | 21.27 (+0.2%) | 21.24 (+0.3%) | 20.94 (+1.7%)
+    steps= 5: 21.30 (+0.1%) | 21.25 (+0.3%) | 21.19 (+0.6%) | 20.73 (+2.7%)
+    steps=10: 21.29 (+0.1%) | 21.19 (+0.6%) | 21.06 (+1.2%) | 20.33 (+4.6%)
+    steps=15: 21.27 (+0.2%) | 21.13 (+0.8%) | 20.97 (+1.6%) | 20.02 (+6.0%)
+    steps=20: 21.26 (+0.2%) | 21.07 (+1.1%) | 20.86 (+2.1%) | 19.82 (+7.0%)
+
+  [Search 2] Layers × Mask (steps=10, lr=1e-4)
+
+  Method: vanilla
+    layers=1: 21.21 (+0.5%) | 21.22 (+0.4%) | 21.22 (+0.4%) | 21.23 (+0.4%)
+    layers=2: 21.07 (+1.1%) | 21.09 (+1.0%) | 21.11 (+0.9%) | 21.13 (+0.9%)
+    layers=3: 20.54 (+3.6%) | 20.60 (+3.3%) | 20.65 (+3.1%) | 20.70 (+2.9%)
+
+  Method: dp_ttt
+    layers=1: 21.20 (+0.5%) | 21.20 (+0.5%) | 21.21 (+0.5%) | 21.21 (+0.4%)
+    layers=2: 21.03 (+1.3%) | 21.05 (+1.2%) | 21.07 (+1.1%) | 21.09 (+1.0%)
+    layers=3: 20.42 (+4.2%) | 20.48 (+3.9%) | 20.54 (+3.6%) | 20.58 (+3.4%)
+
+  Results saved to: ./results/hp_search_intra/hp_search_results.json
+
+  Best Vanilla TTT: RMSE=20.0041 (steps=20, lr=0.0005, layers=2, mask=0.4)
+  Best DP-TTT:      RMSE=19.8189 (steps=20, lr=0.0005, layers=2, mask=0.4)
+  [Plot saved] ./results/hp_search_intra/hp_search_heatmap.png
+  [Inter-Domain FD001->FD002] Train: 16340, Val: 4291, Target test engines: 259
+
+============================================================
+  Hyperparameter Search: hp_search_inter
+============================================================
+
+  Baseline (No TTT): RMSE = 35.4655
+
+  [Search 1] Steps × LR (layers=2, mask=0.4)
+  Grid: steps=[1, 3, 5, 10, 15, 20], lr=[1e-05, 5e-05, 0.0001, 0.0005]
+
+  Method: vanilla
+    steps= 1: 35.46 (+0.0%) | 35.42 (+0.1%) | 35.38 (+0.2%) | 35.04 (+1.2%)
+    steps= 3: 35.44 (+0.1%) | 35.34 (+0.4%) | 35.21 (+0.7%) | 34.35 (+3.1%)
+    steps= 5: 35.42 (+0.1%) | 35.25 (+0.6%) | 35.04 (+1.2%) | 33.85 (+4.6%)
+    steps=10: 35.38 (+0.2%) | 35.05 (+1.2%) | 34.69 (+2.2%) | 33.22 (+6.3%)
+    steps=15: 35.34 (+0.4%) | 34.87 (+1.7%) | 34.39 (+3.0%) | 33.30 (+6.1%)
+    steps=20: 35.29 (+0.5%) | 34.70 (+2.2%) | 34.16 (+3.7%) | 33.82 (+4.6%)
+
+  Method: dp_ttt
+    steps= 1: 35.46 (+0.0%) | 35.42 (+0.1%) | 35.37 (+0.3%) | 35.03 (+1.2%)
+    steps= 3: 35.44 (+0.1%) | 35.33 (+0.4%) | 35.20 (+0.7%) | 34.31 (+3.2%)
+    steps= 5: 35.42 (+0.1%) | 35.24 (+0.6%) | 35.03 (+1.2%) | 33.80 (+4.7%)
+    steps=10: 35.38 (+0.3%) | 35.04 (+1.2%) | 34.66 (+2.3%) | 33.21 (+6.4%)
+    steps=15: 35.33 (+0.4%) | 34.85 (+1.7%) | 34.37 (+3.1%) | 33.23 (+6.3%)
+    steps=20: 35.29 (+0.5%) | 34.68 (+2.2%) | 34.12 (+3.8%) | 33.80 (+4.7%)
+
+  [Search 2] Layers × Mask (steps=10, lr=1e-4)
+
+  Method: vanilla
+    layers=1: 35.08 (+1.1%) | 35.12 (+1.0%) | 35.14 (+0.9%) | 35.15 (+0.9%)
+    layers=2: 34.39 (+3.0%) | 34.60 (+2.4%) | 34.68 (+2.2%) | 34.78 (+1.9%)
+    layers=3: 30.45 (+14.1%) | 29.27 (+17.5%) | 28.78 (+18.8%) | 28.87 (+18.6%)
+
+  Method: dp_ttt
+    layers=1: 35.06 (+1.1%) | 35.10 (+1.0%) | 35.13 (+1.0%) | 35.14 (+0.9%)
+    layers=2: 34.33 (+3.2%) | 34.56 (+2.5%) | 34.67 (+2.3%) | 34.76 (+2.0%)
+    layers=3: 30.64 (+13.6%) | 29.29 (+17.4%) | 28.84 (+18.7%) | 28.86 (+18.6%)
+
+  Results saved to: ./results/hp_search_inter/hp_search_results.json
+
+  Best Vanilla TTT: RMSE=28.7842 (steps=10, lr=0.0001, layers=3, mask=0.4)
+  Best DP-TTT:      RMSE=28.8391 (steps=10, lr=0.0001, layers=3, mask=0.4)
+  [Plot saved] ./results/hp_search_inter/hp_search_heatmap.png
+
+
+======================================================================
+  ABLATION STUDY
+======================================================================
+  [FD001 Intra-Domain] Train (first 70%): 11400, Val: 2994, Test engines: 100
+
+============================================================
+  Ablation Study: ablation_intra
+============================================================
+
+  [0] No TTT (baseline)...
+      RMSE: 21.3092
+
+  [1/8] Vanilla TTT (baseline)...
+      RMSE: 21.1109 | Score: 1669.70 | Improvement: +0.93%                                                                                                                                                                 
+
+  [2/8] Recon + MVR...
+      RMSE: 21.1097 | Score: 1671.22 | Improvement: +0.94%                                                                                                                                                                 
+
+  [3/8] Recon + AC...
+      RMSE: 21.1085 | Score: 1671.84 | Improvement: +0.94%                                                                                                                                                                 
+
+  [4/8] Recon + ASW...
+      RMSE: 21.0708 | Score: 1666.07 | Improvement: +1.12%                                                                                                                                                                 
+
+  [5/8] Recon + MVR + AC...
+      RMSE: 21.1068 | Score: 1670.03 | Improvement: +0.95%                                                                                                                                                                 
+
+  [6/8] Recon + MVR + ASW...
+      RMSE: 21.0666 | Score: 1665.18 | Improvement: +1.14%                                                                                                                                                                 
+
+  [7/8] Recon + AC + ASW...
+      RMSE: 21.0696 | Score: 1666.11 | Improvement: +1.12%                                                                                                                                                                 
+
+  [8/8] DP-TTT Full (MVR + AC + ASW)...
+      RMSE: 21.0687 | Score: 1665.21 | Improvement: +1.13%                                                                                                                                                                 
+
+──────────────────────────────────────────────────────────────────────
+  Configuration                           RMSE   Improvement
+──────────────────────────────────────────────────────────────────────
+  No TTT                               21.3092    (baseline)
+  Vanilla TTT (baseline)               21.1109        +0.93%
+  Recon + MVR                          21.1097        +0.94%
+  Recon + AC                           21.1085        +0.94%
+  Recon + ASW                          21.0708        +1.12%
+  Recon + MVR + AC                     21.1068        +0.95%
+  Recon + MVR + ASW                    21.0666        +1.14%
+  Recon + AC + ASW                     21.0696        +1.12%
+  DP-TTT Full (MVR + AC + ASW)         21.0687        +1.13%
+──────────────────────────────────────────────────────────────────────
+
+  Best: Recon + MVR + ASW (RMSE=21.0666, +1.14%)
+  Results saved to: ./results/ablation_intra/ablation_results.json
+  [Plot saved] ./results/ablation_intra/ablation_results.png
+  [Inter-Domain FD001->FD002] Train: 16340, Val: 4291, Target test engines: 259
+
+============================================================
+  Ablation Study: ablation_inter
+============================================================
+
+  [0] No TTT (baseline)...
+      RMSE: 35.4655
+
+  [1/8] Vanilla TTT (baseline)...
+      RMSE: 34.6865 | Score: 7560.96 | Improvement: +2.20%                                                                                                                                                                 
+
+  [2/8] Recon + MVR...
+      RMSE: 34.6817 | Score: 7555.83 | Improvement: +2.21%                                                                                                                                                                 
+
+  [3/8] Recon + AC...
+      RMSE: 34.6914 | Score: 7572.35 | Improvement: +2.18%                                                                                                                                                                 
+
+  [4/8] Recon + ASW...
+      RMSE: 34.6739 | Score: 7551.55 | Improvement: +2.23%                                                                                                                                                                 
+
+  [5/8] Recon + MVR + AC...
+      RMSE: 34.6758 | Score: 7557.66 | Improvement: +2.23%                                                                                                                                                                 
+
+  [6/8] Recon + MVR + ASW...
+      RMSE: 34.6622 | Score: 7557.71 | Improvement: +2.27%                                                                                                                                                                 
+
+  [7/8] Recon + AC + ASW...
+      RMSE: 34.6795 | Score: 7560.55 | Improvement: +2.22%                                                                                                                                                                 
+
+  [8/8] DP-TTT Full (MVR + AC + ASW)...
+      RMSE: 34.6657 | Score: 7562.71 | Improvement: +2.26%                                                                                                                                                                 
+
+──────────────────────────────────────────────────────────────────────
+  Configuration                           RMSE   Improvement
+──────────────────────────────────────────────────────────────────────
+  No TTT                               35.4655    (baseline)
+  Vanilla TTT (baseline)               34.6865        +2.20%
+  Recon + MVR                          34.6817        +2.21%
+  Recon + AC                           34.6914        +2.18%
+  Recon + ASW                          34.6739        +2.23%
+  Recon + MVR + AC                     34.6758        +2.23%
+  Recon + MVR + ASW                    34.6622        +2.27%
+  Recon + AC + ASW                     34.6795        +2.22%
+  DP-TTT Full (MVR + AC + ASW)         34.6657        +2.26%
+──────────────────────────────────────────────────────────────────────
+
+  Best: Recon + MVR + ASW (RMSE=34.6622, +2.27%)
+  Results saved to: ./results/ablation_inter/ablation_results.json
+  [Plot saved] ./results/ablation_inter/ablation_results.png
+
+
+######################################################################
+#  FINAL RESULTS SUMMARY
+######################################################################
+
+  ── INTRA_DOMAIN ──
+             no_ttt: RMSE = 21.3092, Score = 1719.85
+        vanilla_ttt: RMSE = 21.1109, Score = 1671.67
+             dp_ttt: RMSE = 21.0760, Score = 1666.94
+
+  ── INTER_DOMAIN ──
+             no_ttt: RMSE = 35.4655, Score = 7926.17
+        vanilla_ttt: RMSE = 34.6903, Score = 7566.90
+             dp_ttt: RMSE = 34.6649, Score = 7560.16
+
+  All results saved to: ./results/all_results.json
+
+######################################################################
+#  DONE
+######################################################################

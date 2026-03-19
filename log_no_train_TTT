@@ -1,0 +1,100 @@
+######################################################################
+#
+#  Vanilla TTT for Remaining Useful Life Prediction
+#  with Scenario-Specific Optimal Hyperparameters
+#
+######################################################################
+
+  Timestamp: 2026-03-19 22:19:17
+  Data dir:  ./cmapss
+  Device:    cuda
+  Seed:      42
+  Scenario:  all
+
+  Model: d_model=64, layers=3, heads=4
+  Training: epochs=100, lr=0.001, batch_size=256
+  TTT defaults: lr=0.0001, steps=10, adapt_layers=3, mask=0.4
+  (per-scenario overrides applied before evaluation)
+
+======================================================================
+  EXPERIMENT 2: Inter-Domain RUL Prediction
+  Source: FD001 → Target: FD002 (6 operating conditions)
+  Challenge: Adaptation to unseen operating conditions
+======================================================================
+
+[Step 1] Preparing data...
+  [Inter-Domain FD001->FD002] Train: 16340, Val: 4291, Target test engines: 259
+
+[Step 2] Training model on source domain (FD001)...
+
+============================================================
+  Training: inter_domain_FD001_to_FD002
+  Device: cuda
+============================================================
+  Total params: 201,170
+  Epoch   1/100 | Train Loss: 7346.7690 | Val Loss: 5079.7911 | Val RMSE: 71.3109 | LR: 0.001000
+  Epoch   5/100 | Train Loss: 229.4844 | Val Loss: 230.7742 | Val RMSE: 15.2234 | LR: 0.000994
+  Epoch  10/100 | Train Loss: 191.5992 | Val Loss: 212.7645 | Val RMSE: 14.6056 | LR: 0.000976
+  Epoch  15/100 | Train Loss: 141.9197 | Val Loss: 239.8623 | Val RMSE: 15.5269 | LR: 0.000946
+  Epoch  20/100 | Train Loss: 104.5948 | Val Loss: 273.2010 | Val RMSE: 16.5838 | LR: 0.000905
+  Epoch  25/100 | Train Loss: 80.4141 | Val Loss: 290.0946 | Val RMSE: 17.0368 | LR: 0.000854
+  Epoch  30/100 | Train Loss: 60.9908 | Val Loss: 306.1415 | Val RMSE: 17.5411 | LR: 0.000794
+
+  Early stopping at epoch 31 (best val RMSE: 14.4987)
+
+  Training completed in 1.5 minutes
+  Best validation RMSE: 14.4987
+  [Plot saved] ./results/inter_domain_FD001_to_FD002_training_curves.png
+
+  [TTT Config] lr=0.0005, steps=10, layers=2
+
+[Step 3] Evaluating on target domain (FD002)...
+
+============================================================
+  Evaluation: inter_domain_FD001_to_FD002
+  TTT: lr=0.0005, steps=10, layers=2, mask=0.4
+============================================================
+
+  [1/2] No TTT (standard inference)...
+        RMSE: 35.4655 | Score: 7926.17
+
+  [2/2] Vanilla TTT (masked reconstruction)...
+        RMSE: 33.2617 | Score: 7872.47                                                                                                                       
+
+────────────────────────────────────────────────────────────
+  Method                        RMSE         Score
+────────────────────────────────────────────────────────────
+  No TTT                     35.4655       7926.17
+  Vanilla TTT                33.2617       7872.47
+────────────────────────────────────────────────────────────
+
+  TTT Improvement: +6.21% (RMSE 35.4655 → 33.2617)
+  Score Improvement: +0.68% (7926.17 → 7872.47)
+
+  Per-Engine Analysis:
+    TTT helps: 148/259 engines (avg error reduction: 1.27)
+    Avg |error| No-TTT: 29.92 → TTT: 28.65
+  [Plot saved] ./results/inter_domain_FD001_to_FD002/rul_predictions.png
+  [Plot saved] ./results/inter_domain_FD001_to_FD002/error_distribution.png
+  [Plot saved] ./results/inter_domain_FD001_to_FD002/ttt_adaptation.png
+  [Results saved] ./results/inter_domain_FD001_to_FD002/metrics.json
+
+======================================================================
+  EXPERIMENT 2 COMPLETE
+======================================================================
+
+
+######################################################################
+#  FINAL RESULTS SUMMARY
+######################################################################
+
+  ── INTER_DOMAIN ──
+             no_ttt: RMSE = 35.4655, Score = 7926.17
+        vanilla_ttt: RMSE = 33.2617, Score = 7872.47
+        improvement: +6.21%
+
+  All results saved to: ./results/all_results.json
+
+######################################################################
+#  DONE
+######################################################################
